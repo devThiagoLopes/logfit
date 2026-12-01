@@ -97,6 +97,7 @@ export default async function MatriculasPage({
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
+                <th className="px-4 py-3 font-medium">Matrícula</th>
                 <th className="px-4 py-3 font-medium">Aluno</th>
                 <th className="px-4 py-3 font-medium">Plano</th>
                 <th className="px-4 py-3 font-medium">Periodicidade</th>
@@ -120,6 +121,9 @@ export default async function MatriculasPage({
 
                 return (
                   <MatriculaTableRow key={item.id} matriculaId={item.id}>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {item.alunoMatricula}
+                    </td>
                     <td className="px-4 py-3 font-medium text-foreground">
                       {item.alunoNome}
                     </td>

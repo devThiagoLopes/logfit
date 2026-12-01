@@ -165,6 +165,7 @@ export async function getMatriculas(filtro?: { planoId?: string }) {
       canceladaEm: matricula.canceladaEm,
       createdAt: matricula.createdAt,
       alunoNome: aluno.nome,
+      alunoMatricula: aluno.matricula,
       planoId: plano.id,
       planoNome: plano.nome,
       primeiraParcelaStatus: pagamento.status,
