@@ -54,7 +54,7 @@ export async function getPendencias(): Promise<Pendencia[]> {
         tipo: "pagamento_atrasado",
         titulo: item.alunoNome,
         descricao: `Pagamento atrasado há ${dias} dia${dias > 1 ? "s" : ""} · ${currencyFormatter.format(Number(item.valor))}`,
-        href: "/pagamentos",
+        href: `/matriculas/${item.matriculaId}`,
       };
     }),
     ...primeiraParcelaPendente.map(
@@ -63,7 +63,7 @@ export async function getPendencias(): Promise<Pendencia[]> {
         tipo: "primeira_parcela_pendente",
         titulo: item.alunoNome,
         descricao: `Primeira parcela do plano ${item.planoNome} ainda não confirmada`,
-        href: "/pagamentos",
+        href: `/matriculas/${item.id}`,
       }),
     ),
     ...aguardandoAssinatura.map(
@@ -72,7 +72,7 @@ export async function getPendencias(): Promise<Pendencia[]> {
         tipo: "matricula_aguardando_assinatura",
         titulo: item.alunoNome,
         descricao: `Contrato do plano ${item.planoNome} aguardando assinatura`,
-        href: "/matriculas",
+        href: `/matriculas/${item.id}`,
       }),
     ),
     ...alunosDisponiveis
@@ -83,7 +83,7 @@ export async function getPendencias(): Promise<Pendencia[]> {
           tipo: "aluno_sem_matricula",
           titulo: item.nome,
           descricao: "Aluno ativo sem matrícula vigente",
-          href: "/alunos",
+          href: `/alunos/${item.id}`,
         }),
       ),
   ];
