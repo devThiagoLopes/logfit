@@ -6,8 +6,12 @@ import { matricula } from "@/lib/db/matricula-schema";
 import {
   createAluno,
   deleteAluno,
+  getAlunoById,
   getAlunoByMatriculaOuCpf,
+  getAlunos,
   getAlunosDisponiveisParaMatricula,
+  getAlunosSemNenhumaMatricula,
+  updateAluno,
 } from "@/services/alunos";
 import { createPlano, deletePlano } from "@/services/planos";
 import { cancelarMatricula, createMatricula } from "@/services/matriculas";
@@ -160,6 +164,107 @@ describe("services/alunos (integração com o banco de teste)", () => {
 
       const disponiveis = await getAlunosDisponiveisParaMatricula();
       expect(disponiveis.map((a) => a.id)).toContain(aluno.id);
+    });
+  });
+
+  describe("getAlunosSemNenhumaMatricula", () => {
+    it("inclui aluno sem matrícula e exclui aluno com matrícula, mesmo cancelada", async () => {
+      const semMatricula = await criarAlunoDeTeste(cpfAleatorio());
+      const comMatriculaCancelada = await criarAlunoDeTeste(cpfAleatorio());
+
+      const plano = await createPlano({
+        nome: "Plano CI Teste",
+        periodicidade: "mensal",
+        valor: 100,
+      });
+      planosCriados.push(plano.id);
+
+      const criada = await createMatricula({
+        alunoId: comMatriculaCancelada.id,
+        planoId: plano.id,
+        dataInicio: new Date().toISOString(),
+        dataExpiracao: new Date(
+          Date.now() + 30 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+        parcelarMensal: true,
+        periodicidadePersonalizada: null,
+        valorPersonalizado: null,
+        anamnese: [],
+      });
+      matriculasCriadas.push(criada.id);
+      await cancelarMatricula(criada.id);
+
+      const semNenhuma = await getAlunosSemNenhumaMatricula();
+      const ids = semNenhuma.map((a) => a.id);
+
+      expect(ids).toContain(semMatricula.id);
+      expect(ids).not.toContain(comMatriculaCancelada.id);
+    });
+  });
+
+  describe("getAlunos / getAlunoById / updateAluno", () => {
+    it("getAlunos lista o aluno criado", async () => {
+      const aluno = await criarAlunoDeTeste(cpfAleatorio());
+
+      const lista = await getAlunos();
+
+      expect(lista.map((a) => a.id)).toContain(aluno.id);
+    });
+
+    it("getAlunoById retorna o aluno pelo id", async () => {
+      const aluno = await criarAlunoDeTeste(cpfAleatorio());
+
+      const encontrado = await getAlunoById(aluno.id);
+
+      expect(encontrado?.id).toBe(aluno.id);
+    });
+
+    it("updateAluno atualiza os dados do aluno", async () => {
+      const aluno = await criarAlunoDeTeste(cpfAleatorio());
+
+      const atualizado = await updateAluno(aluno.id, {
+        nome: "Aluno CI Teste Atualizado",
+        email: undefined,
+        dataNascimento: undefined,
+        endereco: undefined,
+        numero: undefined,
+        bairro: undefined,
+        cidade: undefined,
+        uf: undefined,
+        cep: undefined,
+        rg: undefined,
+        observacoes: undefined,
+        telefone: aluno.telefone,
+        cpf: aluno.cpf ?? undefined,
+        situacao: "ativo",
+        debito: 0,
+      });
+
+      expect(atualizado?.nome).toBe("Aluno CI Teste Atualizado");
+    });
+
+    it("updateAluno aceita cpf ausente", async () => {
+      const aluno = await criarAlunoDeTeste(cpfAleatorio());
+
+      const atualizado = await updateAluno(aluno.id, {
+        nome: aluno.nome,
+        email: undefined,
+        dataNascimento: undefined,
+        endereco: undefined,
+        numero: undefined,
+        bairro: undefined,
+        cidade: undefined,
+        uf: undefined,
+        cep: undefined,
+        rg: undefined,
+        observacoes: undefined,
+        telefone: aluno.telefone,
+        cpf: undefined,
+        situacao: "ativo",
+        debito: 0,
+      });
+
+      expect(atualizado?.cpf).toBeNull();
     });
   });
 });
