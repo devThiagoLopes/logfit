@@ -27,15 +27,19 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
 });
 
 const STATUS_LABEL: Record<PagamentoSituacao, string> = {
+  programado: "Programado",
   pendente: "Pendente",
   atrasado: "Atrasado",
   pago: "Pago",
+  cancelado: "Cancelado",
 };
 
 const STATUS_CLASS: Record<PagamentoSituacao, string> = {
+  programado: "bg-slate-100 text-slate-700",
   pendente: "bg-amber-100 text-amber-800",
   atrasado: "bg-red-100 text-red-800",
   pago: "bg-emerald-100 text-emerald-800",
+  cancelado: "bg-slate-200 text-slate-500",
 };
 
 export default async function PagamentosPage({

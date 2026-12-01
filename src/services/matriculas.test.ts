@@ -275,6 +275,45 @@ describe("services/matriculas (integração com o banco de teste)", () => {
         MatriculaAtivaAoReabrirError,
       );
     });
+
+    it("não altera o status de nenhuma parcela existente ao cancelar a matrícula", async () => {
+      const aluno = await criarAlunoDeTeste();
+      const plano = await criarPlanoDeTeste("trimestral", 100);
+      const criada = await criarMatriculaDeTeste(
+        inputBase(aluno.id, plano.id, { parcelarMensal: true }),
+      );
+      await assinarMatricula(criada.token, {
+        nome: "Fulano",
+        assinaturaImagem: "data:image/png;base64,abc",
+        concordo: true,
+      });
+
+      const antes = await getDb()
+        .select({ id: pagamento.id, status: pagamento.status })
+        .from(pagamento)
+        .where(eq(pagamento.matriculaId, criada.id))
+        .orderBy(pagamento.numeroParcela);
+
+      // Ciclo atual (1ª parcela) nasce "pendente"; as demais nascem
+      // "programado" por ainda não terem vencido.
+      expect(antes.map((item) => item.status)).toEqual([
+        "pendente",
+        "programado",
+        "programado",
+      ]);
+
+      await cancelarMatricula(criada.id);
+
+      const depois = await getDb()
+        .select({ id: pagamento.id, status: pagamento.status })
+        .from(pagamento)
+        .where(eq(pagamento.matriculaId, criada.id))
+        .orderBy(pagamento.numeroParcela);
+
+      expect(depois.map((item) => item.status)).toEqual(
+        antes.map((item) => item.status),
+      );
+    });
   });
 
   describe("renovação automática / confirmação manual", () => {

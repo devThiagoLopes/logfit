@@ -1,11 +1,15 @@
-import { and, asc, between, desc, eq, lt } from "drizzle-orm";
+import { and, asc, between, desc, eq, lt, lte, or } from "drizzle-orm";
 
 import { getDb } from "@/lib/db";
 import { aluno } from "@/lib/db/aluno-schema";
 import { matricula } from "@/lib/db/matricula-schema";
 import { pagamento } from "@/lib/db/pagamento-schema";
 import { plano } from "@/lib/db/plano-schema";
-import { estaVencido, inicioDoDia } from "@/lib/pagamento-situacao";
+import {
+  decideStatusInicialParcela,
+  estaVencido,
+  inicioDoDia,
+} from "@/lib/pagamento-situacao";
 import {
   concluirPagamentoSchema,
   type ConcluirPagamentoInput,
@@ -78,6 +82,7 @@ async function gerarProximasCompetencias(matriculaRow: {
         valor: ultima.valor,
         vencimento: proximoVencimento,
         numeroParcela: proximoNumero,
+        status: decideStatusInicialParcela(proximoNumero, proximoVencimento),
       })
       .onConflictDoNothing();
   }
@@ -172,6 +177,26 @@ export async function temPagamentoAtrasado(alunoId: string) {
   return Boolean(row);
 }
 
+// Usada pela autorização de acesso da catraca para dar a carência pós-
+// cancelamento: enquanto existir parcela "pendente" (ciclo atual) ou
+// "programado" (ciclo futuro ainda não alcançado pela cascata de
+// cancelamento), a matrícula continua sendo tratada como ativa mesmo que já
+// esteja cancelada.
+export async function temParcelaAtivaOuProgramada(matriculaId: string) {
+  const [row] = await getDb()
+    .select({ id: pagamento.id })
+    .from(pagamento)
+    .where(
+      and(
+        eq(pagamento.matriculaId, matriculaId),
+        or(eq(pagamento.status, "pendente"), eq(pagamento.status, "programado")),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(row);
+}
+
 // Lista (não apenas booleano, ao contrário de temPagamentoAtrasado) usada
 // pelo painel de pendências do dashboard.
 export async function getPagamentosAtrasados() {
@@ -244,12 +269,71 @@ export async function concluirPagamento(
   return updated;
 }
 
+// Resolve toda parcela "programado" cujo vencimento já chegou: se a
+// matrícula já está cancelada nesse momento, cancela essa parcela e TODAS
+// as próximas "programado" da mesma matrícula de uma vez (a carência pós-
+// cancelamento termina aqui); senão, promove apenas a(s) vencida(s) para
+// "pendente" (fluxo normal). Chamada tanto pelo fluxo lazy de leitura de
+// pagamentos quanto por autorizarAcesso, para a catraca nunca decidir com
+// dado desatualizado.
+//
+// Idempotente mesmo sob concorrência (ex.: duas chamadas simultâneas da
+// catraca) sem precisar de transação: cada UPDATE é guardado por
+// `status = "programado"`, então uma segunda chamada não encontra mais
+// nada para tocar nas linhas que a primeira já resolveu.
+export async function promoverOuCancelarParcelasVencidas(matriculaId?: string) {
+  const db = getDb();
+  const hoje = inicioDoDia();
+
+  const condicoesVencidas = [
+    eq(pagamento.status, "programado"),
+    lte(pagamento.vencimento, hoje),
+  ];
+  if (matriculaId) condicoesVencidas.push(eq(pagamento.matriculaId, matriculaId));
+
+  const matriculasAfetadas = await db
+    .select({ matriculaId: pagamento.matriculaId })
+    .from(pagamento)
+    .where(and(...condicoesVencidas))
+    .groupBy(pagamento.matriculaId);
+
+  for (const { matriculaId: id } of matriculasAfetadas) {
+    const [matriculaRow] = await db
+      .select({ status: matricula.status })
+      .from(matricula)
+      .where(eq(matricula.id, id))
+      .limit(1);
+    if (!matriculaRow) continue;
+
+    if (matriculaRow.status === "cancelada") {
+      await db
+        .update(pagamento)
+        .set({ status: "cancelado", canceladoEm: new Date() })
+        .where(
+          and(eq(pagamento.matriculaId, id), eq(pagamento.status, "programado")),
+        );
+    } else {
+      await db
+        .update(pagamento)
+        .set({ status: "pendente" })
+        .where(
+          and(
+            eq(pagamento.matriculaId, id),
+            eq(pagamento.status, "programado"),
+            lte(pagamento.vencimento, hoje),
+          ),
+        );
+    }
+  }
+}
+
 export async function gerarMensalidadesPendentes(matriculaId?: string) {
   // Estende dataExpiracao e gera o pagamento do próximo ciclo para
   // matrículas (mensais e anuais) com renovação automática que já venceram.
   // Precisa rodar antes do select abaixo: só assim o teto de dataExpiracao
   // já vem atualizado para o loop de competências mensais que segue.
   await renovarMatriculasAutomaticas(matriculaId);
+  await promoverOuCancelarParcelasVencidas(matriculaId);
 
   const db = getDb();
   const agora = new Date();

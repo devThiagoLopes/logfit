@@ -1,10 +1,11 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { getDb } from "@/lib/db";
 import { matricula } from "@/lib/db/matricula-schema";
 import { pagamento } from "@/lib/db/pagamento-schema";
 import { checkin } from "@/lib/db/checkin-schema";
+import { inicioDoDia } from "@/lib/pagamento-situacao";
 import {
   autorizarAcesso,
   getOcupacaoPorHorario,
@@ -14,7 +15,11 @@ import {
 import { createAluno, deleteAluno } from "@/services/alunos";
 import { createPlano, deletePlano } from "@/services/planos";
 import { createDispositivo, deleteDispositivo } from "@/services/dispositivos";
-import { assinarMatricula, createMatricula } from "@/services/matriculas";
+import {
+  assinarMatricula,
+  cancelarMatricula,
+  createMatricula,
+} from "@/services/matriculas";
 import { concluirPagamento } from "@/services/pagamentos";
 import type { CreateMatriculaInput } from "@/lib/validations/matricula";
 
@@ -189,6 +194,117 @@ describe("autorizarAcesso (integração com o banco de teste)", () => {
 
     const resultado = await autorizarAcesso({ matricula: aluno.matricula });
     expect(resultado.liberado).toBe(true);
+  });
+
+  // Matrícula mensal com a 1ª parcela já paga: isso dispara a geração da 2ª
+  // parcela (próximo mês), que nasce "programado" por ainda não ter vencido.
+  async function criarMatriculaComParcelaProgramada(alunoId: string) {
+    const plano = await createPlano({
+      nome: "Plano CI Teste Carência",
+      periodicidade: "mensal",
+      valor: 100,
+    });
+    planosCriados.push(plano.id);
+
+    const input: CreateMatriculaInput = {
+      alunoId,
+      planoId: plano.id,
+      dataInicio: new Date().toISOString(),
+      dataExpiracao: new Date(
+        Date.now() + 180 * 24 * 60 * 60 * 1000,
+      ).toISOString(),
+      parcelarMensal: true,
+      periodicidadePersonalizada: null,
+      valorPersonalizado: null,
+      anamnese: [],
+    };
+    const criada = await createMatricula(input);
+    matriculasCriadas.push(criada.id);
+
+    await assinarMatricula(criada.token, {
+      nome: "Fulano",
+      assinaturaImagem: "data:image/png;base64,abc",
+      concordo: true,
+    });
+
+    const [primeira] = await getDb()
+      .select({ id: pagamento.id })
+      .from(pagamento)
+      .where(eq(pagamento.matriculaId, criada.id));
+    await concluirPagamento(primeira.id, { formaPagamento: "pix" });
+
+    const [segunda] = await getDb()
+      .select({ id: pagamento.id, status: pagamento.status })
+      .from(pagamento)
+      .where(
+        and(
+          eq(pagamento.matriculaId, criada.id),
+          eq(pagamento.numeroParcela, 2),
+        ),
+      );
+
+    return { matriculaCriada: criada, segundaParcelaId: segunda.id };
+  }
+
+  describe("carência pós-cancelamento (status programado)", () => {
+    it("mantém o acesso liberado quando a matrícula foi cancelada mas a próxima parcela ainda está programada", async () => {
+      const aluno = await criarAlunoDeTeste();
+      const { matriculaCriada } =
+        await criarMatriculaComParcelaProgramada(aluno.id);
+
+      await cancelarMatricula(matriculaCriada.id);
+
+      const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
+      expect(resultado).toEqual({
+        liberado: true,
+        aluno: { nome: aluno.nome, fotoUrl: null },
+      });
+    });
+
+    it("bloqueia e cancela a parcela programada quando ela vence com a matrícula já cancelada", async () => {
+      const aluno = await criarAlunoDeTeste();
+      const { matriculaCriada, segundaParcelaId } =
+        await criarMatriculaComParcelaProgramada(aluno.id);
+
+      await getDb()
+        .update(pagamento)
+        .set({ vencimento: inicioDoDia() })
+        .where(eq(pagamento.id, segundaParcelaId));
+
+      await cancelarMatricula(matriculaCriada.id);
+
+      const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
+      expect(resultado).toEqual({
+        liberado: false,
+        motivo: "Sem matrícula ativa.",
+      });
+
+      const [depois] = await getDb()
+        .select({ status: pagamento.status })
+        .from(pagamento)
+        .where(eq(pagamento.id, segundaParcelaId));
+      expect(depois.status).toBe("cancelado");
+    });
+
+    it("promove a parcela programada para pendente quando ela vence e a matrícula não está cancelada", async () => {
+      const aluno = await criarAlunoDeTeste();
+      const { segundaParcelaId } =
+        await criarMatriculaComParcelaProgramada(aluno.id);
+
+      await getDb()
+        .update(pagamento)
+        .set({ vencimento: inicioDoDia() })
+        .where(eq(pagamento.id, segundaParcelaId));
+
+      const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
+      expect(resultado.liberado).toBe(true);
+
+      const [depois] = await getDb()
+        .select({ status: pagamento.status })
+        .from(pagamento)
+        .where(eq(pagamento.id, segundaParcelaId));
+      expect(depois.status).toBe("pendente");
+    });
   });
 });
 

@@ -2,7 +2,13 @@
 // ideia de matricula-situacao.ts: testável sem banco e segura para importar
 // num Client Component sem arrastar o driver `postgres` para o bundle.
 
-export const PAGAMENTO_SITUACOES = ["pendente", "atrasado", "pago"] as const;
+export const PAGAMENTO_SITUACOES = [
+  "programado",
+  "pendente",
+  "atrasado",
+  "pago",
+  "cancelado",
+] as const;
 
 export type PagamentoSituacao = (typeof PAGAMENTO_SITUACOES)[number];
 
@@ -24,5 +30,23 @@ export function getSituacaoPagamento(
   vencimento: Date | string,
 ): PagamentoSituacao {
   if (status === "pago") return "pago";
+  if (status === "cancelado") return "cancelado";
+  if (status === "programado") return "programado";
   return estaVencido(vencimento) ? "atrasado" : "pendente";
+}
+
+// Decide com que status uma parcela nasce. A 1ª parcela de qualquer
+// matrícula sempre nasce "pendente", nunca "programado" — mesmo que seu
+// vencimento esteja no futuro (matrícula com dataInicio futura) — porque
+// temPrimeiraParcelaPendente (bloqueio de acesso até a 1ª parcela ser paga)
+// depende de encontrá-la com status "pendente". Só a partir da 2ª parcela a
+// regra "programado se o vencimento ainda não chegou" se aplica.
+export function decideStatusInicialParcela(
+  numeroParcela: number,
+  vencimento: Date | string,
+): "pendente" | "programado" {
+  if (numeroParcela === 1) return "pendente";
+  return inicioDoDia(new Date(vencimento)).getTime() <= inicioDoDia().getTime()
+    ? "pendente"
+    : "programado";
 }

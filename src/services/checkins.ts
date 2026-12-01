@@ -7,6 +7,8 @@ import { dispositivo } from "@/lib/db/dispositivo-schema";
 import { getAlunoByMatriculaOuCpf } from "@/services/alunos";
 import { getUltimaMatriculaDoAluno, getSituacaoMatricula } from "@/services/matriculas";
 import {
+  promoverOuCancelarParcelasVencidas,
+  temParcelaAtivaOuProgramada,
   temPagamentoAtrasado,
   temPrimeiraParcelaPendente,
 } from "@/services/pagamentos";
@@ -41,11 +43,33 @@ export async function autorizarAcesso(
   }
 
   const ultimaMatricula = await getUltimaMatriculaDoAluno(alunoEncontrado.id);
-  const situacao = ultimaMatricula
-    ? getSituacaoMatricula(ultimaMatricula.status, ultimaMatricula.dataExpiracao)
-    : null;
-  if (situacao !== "ativa") {
+  if (!ultimaMatricula) {
     return { liberado: false, motivo: "Sem matrícula ativa." };
+  }
+
+  // Garante que a transição "venceu, a matrícula está cancelada?" nunca
+  // fica desatualizada na catraca, independente de alguém ter aberto o
+  // dashboard antes (único outro lugar que dispara essa transição).
+  await promoverOuCancelarParcelasVencidas(ultimaMatricula.id);
+
+  const situacao = getSituacaoMatricula(
+    ultimaMatricula.status,
+    ultimaMatricula.dataExpiracao,
+  );
+
+  if (situacao !== "ativa") {
+    // Carência pós-cancelamento: mesmo com a matrícula já "cancelada", o
+    // aluno continua liberado enquanto existir parcela "pendente" (ciclo
+    // atual, já pago/em uso) ou "programado" (ciclo futuro que a cascata
+    // de cancelamento ainda não alcançou). Termina quando a transição
+    // acima cancelar a última parcela viva.
+    const emCarencia =
+      situacao === "cancelada" &&
+      (await temParcelaAtivaOuProgramada(ultimaMatricula.id));
+
+    if (!emCarencia) {
+      return { liberado: false, motivo: "Sem matrícula ativa." };
+    }
   }
 
   // Contrato assinado não é suficiente: só libera depois que a primeira

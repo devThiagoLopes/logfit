@@ -36,7 +36,7 @@ const cadastrosGeraisNav = {
   items: [
     { href: "/usuarios", label: "Usuários", icon: UserCog },
     { href: "/planos", label: "Planos", icon: Wallet },
-    { href: "/sensores", label: "Sensores", icon: Radio },
+    { href: "/sensores", label: "Automações", icon: Radio },
   ],
 };
 

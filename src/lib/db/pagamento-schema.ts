@@ -9,7 +9,12 @@ import {
 
 import { matricula } from "@/lib/db/matricula-schema";
 
-export const PAGAMENTO_STATUSES = ["pendente", "pago"] as const;
+export const PAGAMENTO_STATUSES = [
+  "programado",
+  "pendente",
+  "pago",
+  "cancelado",
+] as const;
 
 export const FORMAS_PAGAMENTO = [
   "dinheiro",
@@ -40,6 +45,7 @@ export const pagamento = pgTable(
     // ordenar e para impedir pagar uma parcela antes das anteriores.
     numeroParcela: integer("numero_parcela").notNull(),
     pagoEm: timestamp("pago_em"),
+    canceladoEm: timestamp("cancelado_em"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

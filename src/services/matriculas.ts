@@ -10,6 +10,7 @@ import {
 } from "@/lib/db/matricula-historico-schema";
 import { pagamento } from "@/lib/db/pagamento-schema";
 import { plano } from "@/lib/db/plano-schema";
+import { decideStatusInicialParcela } from "@/lib/pagamento-situacao";
 import { FORMAS_PAGAMENTO_OPCOES } from "@/constants/forma-pagamento";
 import {
   mesesDaPeriodicidade,
@@ -545,12 +546,16 @@ export async function assinarMatricula(
       await getDb()
         .insert(pagamento)
         .values(
-          parcelas.map((parcela, index) => ({
-            matriculaId: pendente.id,
-            valor: parcela,
-            vencimento: addMeses(pendente.dataInicio, index),
-            numeroParcela: index + 1,
-          })),
+          parcelas.map((parcela, index) => {
+            const vencimento = addMeses(pendente.dataInicio, index);
+            return {
+              matriculaId: pendente.id,
+              valor: parcela,
+              vencimento,
+              numeroParcela: index + 1,
+              status: decideStatusInicialParcela(index + 1, vencimento),
+            };
+          }),
         );
     } else {
       await getDb().insert(pagamento).values({
@@ -558,6 +563,7 @@ export async function assinarMatricula(
         valor: valorCobrado,
         vencimento: pendente.dataInicio,
         numeroParcela: 1,
+        status: decideStatusInicialParcela(1, pendente.dataInicio),
       });
     }
   }
@@ -716,19 +722,29 @@ async function executarUmCiclo(row: MatriculaParaRenovacao) {
     if (meses > 1 && row.parcelarMensal) {
       const parcelas = dividirEmParcelas(row.valor, meses);
       await db.insert(pagamento).values(
-        parcelas.map((parcela, index) => ({
-          matriculaId: row.id,
-          valor: parcela,
-          vencimento: addMeses(row.dataInicio, proximoNumeroBase - 1 + index),
-          numeroParcela: proximoNumeroBase + index,
-        })),
+        parcelas.map((parcela, index) => {
+          const numeroParcela = proximoNumeroBase + index;
+          const vencimento = addMeses(
+            row.dataInicio,
+            proximoNumeroBase - 1 + index,
+          );
+          return {
+            matriculaId: row.id,
+            valor: parcela,
+            vencimento,
+            numeroParcela,
+            status: decideStatusInicialParcela(numeroParcela, vencimento),
+          };
+        }),
       );
     } else {
+      const vencimento = addMeses(row.dataInicio, proximoNumeroBase - 1);
       await db.insert(pagamento).values({
         matriculaId: row.id,
         valor: row.valor,
-        vencimento: addMeses(row.dataInicio, proximoNumeroBase - 1),
+        vencimento,
         numeroParcela: proximoNumeroBase,
+        status: decideStatusInicialParcela(proximoNumeroBase, vencimento),
       });
     }
   }

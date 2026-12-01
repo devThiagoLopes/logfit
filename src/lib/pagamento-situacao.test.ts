@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { estaVencido, getSituacaoPagamento } from "@/lib/pagamento-situacao";
+import {
+  decideStatusInicialParcela,
+  estaVencido,
+  getSituacaoPagamento,
+} from "@/lib/pagamento-situacao";
 
 describe("estaVencido", () => {
   afterEach(() => {
@@ -54,6 +58,51 @@ describe("getSituacaoPagamento", () => {
     vi.setSystemTime(new Date(2026, 10, 11, 0, 5));
     expect(getSituacaoPagamento("pendente", new Date(2026, 10, 10, 23, 59))).toBe(
       "atrasado",
+    );
+  });
+
+  it("retorna programado quando status é programado, mesmo com vencimento futuro", () => {
+    expect(getSituacaoPagamento("programado", new Date(2099, 0, 1))).toBe(
+      "programado",
+    );
+  });
+
+  it("retorna cancelado quando status é cancelado, mesmo com vencimento no passado", () => {
+    expect(getSituacaoPagamento("cancelado", new Date(2020, 0, 1))).toBe(
+      "cancelado",
+    );
+  });
+});
+
+describe("decideStatusInicialParcela", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a 1ª parcela sempre nasce pendente, mesmo com vencimento futuro", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 10));
+    expect(decideStatusInicialParcela(1, new Date(2027, 0, 1))).toBe(
+      "pendente",
+    );
+  });
+
+  it("a 2ª parcela em diante nasce programado quando o vencimento ainda não chegou", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 10));
+    expect(decideStatusInicialParcela(2, new Date(2026, 11, 10))).toBe(
+      "programado",
+    );
+  });
+
+  it("a 2ª parcela em diante nasce pendente quando o vencimento já chegou (hoje ou passado)", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 10));
+    expect(decideStatusInicialParcela(2, new Date(2026, 10, 10))).toBe(
+      "pendente",
+    );
+    expect(decideStatusInicialParcela(3, new Date(2026, 9, 1))).toBe(
+      "pendente",
     );
   });
 });
