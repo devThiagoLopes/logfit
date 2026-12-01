@@ -13,6 +13,7 @@
     "db:push": "dotenv -e .env.local -- drizzle-kit push",
     "db:studio": "dotenv -e .env.local -- drizzle-kit studio",
     "db:seed-admin": "dotenv -e .env.local -- tsx scripts/seed-admin.ts",
+    "db:seed-simulacao": "dotenv -e .env.local -- tsx scripts/seed-simulacao.ts",
     "db:backfill-parcelas-canceladas": "dotenv -e .env.local -- tsx scripts/backfill-cancelar-parcelas-programadas-canceladas.ts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down -v",
