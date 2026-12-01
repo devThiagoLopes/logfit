@@ -87,7 +87,7 @@ export default async function AssinarPage({
           <p>Responsável: —</p>
           <p>
             RG: <span className="text-foreground">{aluno.rg || "—"}</span>{" "}
-            CPF: <span className="text-foreground">{aluno.cpf}</span>
+            CPF: <span className="text-foreground">{aluno.cpf || "—"}</span>
           </p>
           <p>
             Endereço:{" "}
@@ -183,7 +183,7 @@ export default async function AssinarPage({
             Aluno: <span className="text-foreground">{aluno.nome}</span>
           </p>
           <p>
-            CPF: <span className="text-foreground">{aluno.cpf}</span>
+            CPF: <span className="text-foreground">{aluno.cpf || "—"}</span>
           </p>
           <p>
             Data:{" "}

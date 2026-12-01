@@ -2,6 +2,31 @@ import { z } from "zod";
 
 import { ALUNO_GENEROS, ALUNO_SITUACOES } from "@/lib/db/aluno-schema";
 
+// Valida os dígitos verificadores do CPF (não só o formato), rejeitando
+// sequências como 111.111.111-11 ou 123.456.789-00 que batem com a regex
+// mas não correspondem a um CPF matematicamente válido.
+function isValidCpf(cpf: string): boolean {
+  const digits = cpf.replace(/\D/g, "");
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+
+  const digitoVerificador = (tamanhoBase: number) => {
+    const soma = digits
+      .slice(0, tamanhoBase)
+      .split("")
+      .reduce(
+        (acc, digito, index) => acc + Number(digito) * (tamanhoBase + 1 - index),
+        0,
+      );
+    const resto = soma % 11;
+    return resto < 2 ? 0 : 11 - resto;
+  };
+
+  return (
+    digitoVerificador(9) === Number(digits[9]) &&
+    digitoVerificador(10) === Number(digits[10])
+  );
+}
+
 function optionalText(max: number) {
   return z
     .string()
@@ -47,7 +72,13 @@ export const createAlunoSchema = z.object({
   cpf: z
     .string()
     .trim()
-    .regex(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/, "CPF inválido. Use o formato 000.000.000-00"),
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .refine(
+      (value) => !value || /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(value),
+      "CPF inválido. Use o formato 000.000.000-00",
+    )
+    .refine((value) => !value || isValidCpf(value), "CPF inválido."),
   rg: optionalText(20),
   situacao: z.enum(ALUNO_SITUACOES).default("ativo"),
   debito: z.coerce.number().min(0, "Débito inválido").default(0),

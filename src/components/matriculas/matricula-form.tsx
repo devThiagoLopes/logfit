@@ -210,7 +210,7 @@ export function MatriculaForm({
                           <span className="flex flex-col">
                             <span>{aluno.nome}</span>
                             <span className="text-xs text-muted-foreground">
-                              {aluno.cpf}
+                              {aluno.cpf ?? aluno.telefone}
                             </span>
                           </span>
                         </ComboboxItem>

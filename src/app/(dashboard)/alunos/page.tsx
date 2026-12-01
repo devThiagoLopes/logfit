@@ -1,11 +1,20 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
 
+import { auth } from "@/lib/auth/auth";
+import { hasRole } from "@/lib/permissions";
 import { AlunoFormDialog } from "@/components/alunos/aluno-form-dialog";
 import { AlunoRowActions } from "@/components/alunos/aluno-row-actions";
 import { AlunoTableRow } from "@/components/alunos/aluno-table-row";
 import { getAlunos } from "@/services/alunos";
 
 export default async function AlunosPage() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!hasRole(session?.user, ["admin", "instrutor"])) {
+    redirect("/");
+  }
+
   const alunos = await getAlunos();
 
   return (
@@ -54,7 +63,7 @@ export default async function AlunosPage() {
                     {aluno.nome}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {aluno.cpf}
+                    {aluno.cpf ?? "-"}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {aluno.telefone}

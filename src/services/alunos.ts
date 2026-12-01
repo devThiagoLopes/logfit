@@ -21,7 +21,7 @@ function mapAlunoInput(data: CreateAlunoInput) {
     uf: data.uf ?? null,
     cep: data.cep ?? null,
     telefone: data.telefone,
-    cpf: data.cpf,
+    cpf: data.cpf ?? null,
     rg: data.rg ?? null,
     situacao: data.situacao,
     debito: data.debito.toString(),

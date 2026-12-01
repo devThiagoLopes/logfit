@@ -70,6 +70,16 @@ export async function autorizarAcesso(
 // Ingestão do evento reportado pelo dispositivo: não recalcula a regra, só
 // persiste o liberado/motivo que o próprio dispositivo (ou um override
 // manual na recepção) informou.
+// Mascara o CPF bruto quando já resolvido para um aluno: o alunoId é
+// suficiente para a auditoria, então não há motivo para reter o CPF em
+// texto puro indefinidamente na tabela de check-in. Mantém só os 2 últimos
+// dígitos (ajuda a conferir visualmente sem permitir reidentificação).
+function mascararCpfSeResolvido(valor: string, alunoResolvido: boolean) {
+  if (!alunoResolvido) return valor;
+  const digitos = valor.replace(/\D/g, "");
+  return `${"*".repeat(Math.max(digitos.length - 2, 0))}${digitos.slice(-2)}`;
+}
+
 export async function registrarCheckin(
   dispositivoId: string,
   input: RegistrarCheckinInput,
@@ -77,14 +87,19 @@ export async function registrarCheckin(
   const data = registrarCheckinSchema.parse(input);
 
   const alunoEncontrado = await getAlunoByMatriculaOuCpf(data);
+  const identificadorTipo = data.matricula ? "matricula" : "cpf";
+  const identificadorValor = String(data.matricula ?? data.cpf);
 
   const [created] = await getDb()
     .insert(checkin)
     .values({
       dispositivoId,
       alunoId: alunoEncontrado?.id ?? null,
-      identificadorTipo: data.matricula ? "matricula" : "cpf",
-      identificadorValor: String(data.matricula ?? data.cpf),
+      identificadorTipo,
+      identificadorValor:
+        identificadorTipo === "cpf"
+          ? mascararCpfSeResolvido(identificadorValor, Boolean(alunoEncontrado))
+          : identificadorValor,
       liberado: data.liberado,
       motivo: data.motivo ?? null,
       sentido: data.sentido ?? null,

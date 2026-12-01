@@ -18,11 +18,23 @@ import { assinarMatricula, createMatricula } from "@/services/matriculas";
 import { concluirPagamento } from "@/services/pagamentos";
 import type { CreateMatriculaInput } from "@/lib/validations/matricula";
 
+function digitoVerificadorCpf(digitos: number[]) {
+  const soma = digitos.reduce(
+    (acc, digito, index) => acc + digito * (digitos.length + 1 - index),
+    0,
+  );
+  const resto = soma % 11;
+  return resto < 2 ? 0 : 11 - resto;
+}
+
 function cpfAleatorio() {
-  const n = Math.floor(Math.random() * 1_000_000_000)
+  const base = Math.floor(Math.random() * 1_000_000_000)
     .toString()
     .padStart(9, "0");
-  return `${n.slice(0, 3)}.${n.slice(3, 6)}.${n.slice(6, 9)}-00`;
+  const digitos = base.split("").map(Number);
+  const dv1 = digitoVerificadorCpf(digitos);
+  const dv2 = digitoVerificadorCpf([...digitos, dv1]);
+  return `${base.slice(0, 3)}.${base.slice(3, 6)}.${base.slice(6, 9)}-${dv1}${dv2}`;
 }
 
 describe("autorizarAcesso (integração com o banco de teste)", () => {
@@ -116,13 +128,13 @@ describe("autorizarAcesso (integração com o banco de teste)", () => {
 
   it("bloqueia aluno inativo", async () => {
     const aluno = await criarAlunoDeTeste({ situacao: "inativo" });
-    const resultado = await autorizarAcesso({ cpf: aluno.cpf });
+    const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
     expect(resultado).toEqual({ liberado: false, motivo: "Aluno inativo." });
   });
 
   it("bloqueia aluno trancado", async () => {
     const aluno = await criarAlunoDeTeste({ situacao: "trancado" });
-    const resultado = await autorizarAcesso({ cpf: aluno.cpf });
+    const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
     expect(resultado).toEqual({
       liberado: false,
       motivo: "Matrícula trancada.",
@@ -131,7 +143,7 @@ describe("autorizarAcesso (integração com o banco de teste)", () => {
 
   it("bloqueia quando não há matrícula ativa", async () => {
     const aluno = await criarAlunoDeTeste();
-    const resultado = await autorizarAcesso({ cpf: aluno.cpf });
+    const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
     expect(resultado).toEqual({
       liberado: false,
       motivo: "Sem matrícula ativa.",
@@ -142,7 +154,7 @@ describe("autorizarAcesso (integração com o banco de teste)", () => {
     const aluno = await criarAlunoDeTeste();
     await criarMatriculaAssinada(aluno.id, false);
 
-    const resultado = await autorizarAcesso({ cpf: aluno.cpf });
+    const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
     expect(resultado).toEqual({
       liberado: false,
       motivo: "Matrícula pendente de pagamento.",
@@ -153,7 +165,7 @@ describe("autorizarAcesso (integração com o banco de teste)", () => {
     const aluno = await criarAlunoDeTeste({ debito: 50 });
     await criarMatriculaAssinada(aluno.id, true);
 
-    const resultado = await autorizarAcesso({ cpf: aluno.cpf });
+    const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
     expect(resultado).toEqual({
       liberado: false,
       motivo: "Pagamento em atraso.",
@@ -164,7 +176,7 @@ describe("autorizarAcesso (integração com o banco de teste)", () => {
     const aluno = await criarAlunoDeTeste();
     await criarMatriculaAssinada(aluno.id, true);
 
-    const resultado = await autorizarAcesso({ cpf: aluno.cpf });
+    const resultado = await autorizarAcesso({ cpf: aluno.cpf! });
     expect(resultado).toEqual({
       liberado: true,
       aluno: { nome: aluno.nome, fotoUrl: null },
@@ -224,14 +236,14 @@ describe("getResumoCheckinHoje (integração com o banco de teste)", () => {
     const antes = await getResumoCheckinHoje();
 
     const entrada = await registrarCheckin(dispositivo.id, {
-      cpf: aluno.cpf,
+      cpf: aluno.cpf!,
       liberado: true,
       sentido: "entrada",
     });
     checkinsCriados.push(entrada.id);
 
     const saida = await registrarCheckin(dispositivo.id, {
-      cpf: aluno.cpf,
+      cpf: aluno.cpf!,
       liberado: true,
       sentido: "saida",
     });
@@ -302,7 +314,7 @@ describe("getOcupacaoPorHorario (integração com o banco de teste)", () => {
     expect(antes.length).toBeGreaterThan(90);
 
     const entrada = await registrarCheckin(dispositivo.id, {
-      cpf: aluno.cpf,
+      cpf: aluno.cpf!,
       liberado: true,
       sentido: "entrada",
     });
@@ -314,7 +326,7 @@ describe("getOcupacaoPorHorario (integração com o banco de teste)", () => {
     );
 
     const saida = await registrarCheckin(dispositivo.id, {
-      cpf: aluno.cpf,
+      cpf: aluno.cpf!,
       liberado: true,
       sentido: "saida",
     });

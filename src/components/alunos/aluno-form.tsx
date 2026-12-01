@@ -53,7 +53,7 @@ function alunoToDefaultValues(
     uf: aluno.uf ?? "",
     cep: aluno.cep ? maskCep(aluno.cep) : "",
     telefone: maskTelefone(aluno.telefone),
-    cpf: maskCpf(aluno.cpf),
+    cpf: aluno.cpf ? maskCpf(aluno.cpf) : "",
     rg: aluno.rg ?? "",
     situacao: aluno.situacao,
     debito: Number(aluno.debito),

@@ -19,7 +19,7 @@ export const aluno = pgTable("aluno", {
   uf: text("uf"),
   cep: text("cep"),
   telefone: text("telefone").notNull(),
-  cpf: text("cpf").notNull().unique(),
+  cpf: text("cpf").unique(),
   rg: text("rg"),
   situacao: text("situacao", { enum: ALUNO_SITUACOES })
     .default("ativo")

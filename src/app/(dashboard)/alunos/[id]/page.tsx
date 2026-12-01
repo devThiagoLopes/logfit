@@ -1,5 +1,6 @@
+import { headers } from "next/headers";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ClipboardList, Pencil } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,9 @@ import { AlunoFormDialog } from "@/components/alunos/aluno-form-dialog";
 import { DocumentoAlunoFormDialog } from "@/components/alunos/documento-aluno-form-dialog";
 import { DocumentosAlunoList } from "@/components/alunos/documentos-aluno-list";
 import { PERIODICIDADES } from "@/constants/periodicidade";
+import { auth } from "@/lib/auth/auth";
 import { ALUNO_GENEROS } from "@/lib/db/aluno-schema";
+import { hasRole } from "@/lib/permissions";
 import { getAlunoById } from "@/services/alunos";
 import { getDocumentosByAluno } from "@/services/documentos-aluno";
 import {
@@ -74,6 +77,11 @@ export default async function AlunoDetalhePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!hasRole(session?.user, ["admin", "instrutor"])) {
+    redirect("/");
+  }
+
   const { id } = await params;
   const aluno = await getAlunoById(id);
 
@@ -100,8 +108,8 @@ export default async function AlunoDetalhePage({
             {aluno.nome}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Matrícula nº {String(aluno.matricula).padStart(4, "0")} · CPF{" "}
-            {aluno.cpf}
+            Matrícula nº {String(aluno.matricula).padStart(4, "0")}
+            {aluno.cpf ? ` · CPF ${aluno.cpf}` : ""}
           </p>
         </div>
 
@@ -137,7 +145,7 @@ export default async function AlunoDetalhePage({
               label="Gênero"
               valor={aluno.genero ? generoLabels[aluno.genero] : ""}
             />
-            <Campo label="CPF" valor={aluno.cpf} />
+            <Campo label="CPF" valor={aluno.cpf ?? ""} />
             <Campo label="RG" valor={aluno.rg ?? ""} />
           </div>
         </section>

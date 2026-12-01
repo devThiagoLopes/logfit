@@ -26,11 +26,23 @@ import { user } from "@/lib/db/schema";
 import { createAluno, deleteAluno } from "@/services/alunos";
 import { createDocumentoAluno } from "@/services/documentos-aluno";
 
+function digitoVerificadorCpf(digitos: number[]) {
+  const soma = digitos.reduce(
+    (acc, digito, index) => acc + digito * (digitos.length + 1 - index),
+    0,
+  );
+  const resto = soma % 11;
+  return resto < 2 ? 0 : 11 - resto;
+}
+
 function cpfAleatorio() {
-  const n = Math.floor(Math.random() * 1_000_000_000)
+  const base = Math.floor(Math.random() * 1_000_000_000)
     .toString()
     .padStart(9, "0");
-  return `${n.slice(0, 3)}.${n.slice(3, 6)}.${n.slice(6, 9)}-00`;
+  const digitos = base.split("").map(Number);
+  const dv1 = digitoVerificadorCpf(digitos);
+  const dv2 = digitoVerificadorCpf([...digitos, dv1]);
+  return `${base.slice(0, 3)}.${base.slice(3, 6)}.${base.slice(6, 9)}-${dv1}${dv2}`;
 }
 
 function streamDeTexto(texto: string) {
