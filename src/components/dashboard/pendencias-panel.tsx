@@ -3,6 +3,7 @@ import { CheckCircle2, FileSignature, Receipt, UserX, Wallet } from "lucide-reac
 import type { LucideIcon } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { Pendencia, PendenciaTipo } from "@/services/dashboard";
 
 const TIPO_CONFIG: Record<PendenciaTipo, { icon: LucideIcon; iconClassName: string }> = {
@@ -15,15 +16,21 @@ const TIPO_CONFIG: Record<PendenciaTipo, { icon: LucideIcon; iconClassName: stri
   aluno_sem_matricula: { icon: UserX, iconClassName: "text-muted-foreground" },
 };
 
-export function PendenciasPanel({ pendencias }: { pendencias: Pendencia[] }) {
+export function PendenciasPanel({
+  pendencias,
+  className = "h-80",
+}: {
+  pendencias: Pendencia[];
+  className?: string;
+}) {
   return (
-    <Card>
-      <CardHeader>
+    <Card className={cn("flex flex-col", className)}>
+      <CardHeader className="shrink-0">
         <CardTitle className="text-sm font-medium text-foreground">
           Pendências
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-h-0 flex-1 overflow-y-auto">
         {pendencias.length === 0 ? (
           <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />

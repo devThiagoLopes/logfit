@@ -139,12 +139,9 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
 
-        <div className="flex min-h-0 flex-col gap-4">
-          <PendenciasPanel pendencias={pendencias} />
-          <CheckinLivePanel
-            initialCheckins={checkinsRecentes}
-            className="min-h-[260px] flex-1"
-          />
+        <div className="flex flex-col gap-4">
+          <PendenciasPanel pendencias={pendencias} className="h-60" />
+          <CheckinLivePanel initialCheckins={checkinsRecentes} className="h-48" />
         </div>
       </div>
     </div>

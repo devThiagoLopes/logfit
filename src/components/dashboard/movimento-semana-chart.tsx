@@ -28,8 +28,8 @@ export function MovimentoSemanaChart({
   const maiorTotal = Math.max(0, ...data.map((item) => item.total));
 
   return (
-    <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+    <ResponsiveContainer width="100%" height={320}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid
           vertical={false}
           stroke="var(--border)"
@@ -45,7 +45,9 @@ export function MovimentoSemanaChart({
           allowDecimals={false}
           tickLine={false}
           axisLine={false}
-          width={32}
+          width={40}
+          domain={[0, 100]}
+          ticks={[10, 20, 30, 40, 50, 60, 70, 80, 90, 100]}
           tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
         />
         <Tooltip
