@@ -52,7 +52,7 @@ jobs:
         run: npm audit --omit=dev --omit=optional --audit-level=high
 
       - name: Baixar relatório de cobertura
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: coverage-report
           path: coverage/
