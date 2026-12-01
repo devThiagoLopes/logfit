@@ -88,7 +88,7 @@ Isso cria todas as tabelas do projeto (autenticação, alunos, planos etc.) no b
 npm run db:seed-admin
 ```
 
-Por padrão cria o login `admin@logfit.com` / `Admin@2026`. Para usar outro e-mail/senha, defina as variáveis antes de rodar o comando:
+É obrigatório definir `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD` antes de rodar o comando (o script não tem mais um login padrão — evita que uma credencial fixa fique exposta no repositório):
 
 ```bash
 # Git Bash / macOS / Linux

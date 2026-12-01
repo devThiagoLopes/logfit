@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { autenticarDispositivo } from "@/services/dispositivos";
 import { registrarCheckin } from "@/services/checkins";
 import { registrarCheckinSchema } from "@/lib/validations/checkin";
+import { dentroDoLimite } from "@/lib/rate-limit";
 
 // Rota pública para o dispositivo/middleware de catraca, autenticada só pelo
 // token do dispositivo (Bearer) — não passa por sessão/RBAC do Better Auth.
@@ -16,6 +17,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Dispositivo não autorizado." },
       { status: 401 },
+    );
+  }
+
+  // Ver src/lib/rate-limit.ts.
+  if (!dentroDoLimite(`eventos:${dispositivo.id}`, 60, 60_000)) {
+    return NextResponse.json(
+      { error: "Muitas requisições. Aguarde um momento." },
+      { status: 429 },
     );
   }
 

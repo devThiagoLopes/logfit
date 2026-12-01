@@ -7,6 +7,7 @@ import { hasRole } from "@/lib/permissions";
 import { AlunoFormDialog } from "@/components/alunos/aluno-form-dialog";
 import { AlunoRowActions } from "@/components/alunos/aluno-row-actions";
 import { AlunoTableRow } from "@/components/alunos/aluno-table-row";
+import { ofuscarCpf } from "@/lib/masks";
 import { getAlunos } from "@/services/alunos";
 
 export default async function AlunosPage() {
@@ -63,7 +64,7 @@ export default async function AlunosPage() {
                     {aluno.nome}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {aluno.cpf ?? "-"}
+                    {aluno.cpf ? ofuscarCpf(aluno.cpf) : "-"}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {aluno.telefone}

@@ -44,6 +44,7 @@ import {
   type PeriodicidadeKey,
 } from "@/constants/periodicidade";
 import type { Aluno } from "@/lib/db/aluno-schema";
+import { ofuscarCpf } from "@/lib/masks";
 import type { Plano } from "@/lib/db/plano-schema";
 import {
   createMatriculaSchema,
@@ -210,7 +211,7 @@ export function MatriculaForm({
                           <span className="flex flex-col">
                             <span>{aluno.nome}</span>
                             <span className="text-xs text-muted-foreground">
-                              {aluno.cpf ?? aluno.telefone}
+                              {aluno.cpf ? ofuscarCpf(aluno.cpf) : aluno.telefone}
                             </span>
                           </span>
                         </ComboboxItem>

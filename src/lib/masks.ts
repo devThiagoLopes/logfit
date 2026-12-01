@@ -27,6 +27,15 @@ export function maskCpf(value: string): string {
   return resultado;
 }
 
+// Ofusca o CPF para exibição em listagens/telas de leitura (mantém só os 3
+// primeiros e os 2 últimos dígitos). Diferente de maskCpf, que formata o
+// valor real digitado no formulário de edição.
+export function ofuscarCpf(cpf: string): string {
+  const digits = cpf.replace(/\D/g, "");
+  if (digits.length !== 11) return cpf;
+  return `${digits.slice(0, 3)}.***.***-${digits.slice(9, 11)}`;
+}
+
 export function maskCep(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 8);
   const p1 = digits.slice(0, 5);

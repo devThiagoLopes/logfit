@@ -10,6 +10,7 @@ import { DocumentosAlunoList } from "@/components/alunos/documentos-aluno-list";
 import { PERIODICIDADES } from "@/constants/periodicidade";
 import { auth } from "@/lib/auth/auth";
 import { ALUNO_GENEROS } from "@/lib/db/aluno-schema";
+import { ofuscarCpf } from "@/lib/masks";
 import { hasRole } from "@/lib/permissions";
 import { getAlunoById } from "@/services/alunos";
 import { getDocumentosByAluno } from "@/services/documentos-aluno";
@@ -109,7 +110,7 @@ export default async function AlunoDetalhePage({
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Matrícula nº {String(aluno.matricula).padStart(4, "0")}
-            {aluno.cpf ? ` · CPF ${aluno.cpf}` : ""}
+            {aluno.cpf ? ` · CPF ${ofuscarCpf(aluno.cpf)}` : ""}
           </p>
         </div>
 
@@ -145,7 +146,7 @@ export default async function AlunoDetalhePage({
               label="Gênero"
               valor={aluno.genero ? generoLabels[aluno.genero] : ""}
             />
-            <Campo label="CPF" valor={aluno.cpf ?? ""} />
+            <Campo label="CPF" valor={aluno.cpf ? ofuscarCpf(aluno.cpf) : ""} />
             <Campo label="RG" valor={aluno.rg ?? ""} />
           </div>
         </section>
