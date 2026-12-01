@@ -149,7 +149,14 @@ export function PlanoFormDialog({ plano, trigger }: PlanoFormDialogProps) {
               name="periodicidade"
               control={control}
               render={({ field }) => (
-                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                <Select
+                  items={PERIODICIDADES.map(({ key, label }) => ({
+                    value: key,
+                    label,
+                  }))}
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                >
                   <SelectTrigger id="periodicidade" className="w-full">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>

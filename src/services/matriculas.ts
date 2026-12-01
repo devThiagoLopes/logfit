@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 
 import { getDb } from "@/lib/db";
 import { aluno } from "@/lib/db/aluno-schema";
+import { parseDataCivil } from "@/lib/dates";
 import { matricula } from "@/lib/db/matricula-schema";
 import {
   MATRICULA_HISTORICO_TIPOS,
@@ -467,8 +468,8 @@ export async function createMatricula(input: CreateMatriculaInput) {
           : null,
       parcelarMensal: meses > 1 ? data.parcelarMensal : true,
       renovacaoAutomatica,
-      dataInicio: new Date(data.dataInicio),
-      dataExpiracao: new Date(data.dataExpiracao),
+      dataInicio: parseDataCivil(data.dataInicio),
+      dataExpiracao: parseDataCivil(data.dataExpiracao),
       anamnese: data.anamnese.map((item) => ({
         pergunta: item.pergunta,
         resposta: Boolean(item.resposta),

@@ -12,11 +12,14 @@ export const createDispositivoSchema = z
       .optional()
       .transform((value) => (value ? value : undefined)),
     tipo: z.enum(DISPOSITIVO_TIPOS).default("catraca"),
-    lotacaoMaxima: z.coerce
-      .number()
-      .int()
-      .positive("Informe uma lotação válida")
-      .optional(),
+    // Campo vazio coerce("") vira 0, que falha em .positive() antes mesmo de
+    // chegar no .refine() abaixo — aí quem aparece é essa mensagem genérica
+    // em vez de "Informe a lotação máxima da catraca". Normaliza "" para
+    // undefined antes do coerce para esse caso cair direto no refine.
+    lotacaoMaxima: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.coerce.number().int().positive("Informe uma lotação válida").optional(),
+    ),
   })
   .transform((data) => ({
     ...data,

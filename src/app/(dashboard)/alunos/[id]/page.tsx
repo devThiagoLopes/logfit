@@ -10,6 +10,7 @@ import { DocumentosAlunoList } from "@/components/alunos/documentos-aluno-list";
 import { PERIODICIDADES } from "@/constants/periodicidade";
 import { auth } from "@/lib/auth/auth";
 import { ALUNO_GENEROS } from "@/lib/db/aluno-schema";
+import { parseDataCivil } from "@/lib/dates";
 import { ofuscarCpf } from "@/lib/masks";
 import { hasRole } from "@/lib/permissions";
 import { getAlunoById } from "@/services/alunos";
@@ -138,7 +139,7 @@ export default async function AlunoDetalhePage({
               label="Data de nascimento"
               valor={
                 aluno.dataNascimento
-                  ? dateFormatter.format(new Date(aluno.dataNascimento))
+                  ? dateFormatter.format(parseDataCivil(aluno.dataNascimento))
                   : ""
               }
             />

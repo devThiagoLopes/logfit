@@ -16,6 +16,15 @@ async function requireAdmin() {
   return hasRole(session?.user, ["admin"]);
 }
 
+// O Drizzle ORM envolve o erro do driver `postgres` num DrizzleQueryError
+// cuja `.message` é só "Failed query: ..." — a mensagem real do Postgres
+// (com "unique constraint") fica em `error.cause`, não em `error.message`.
+function isCpfUniqueViolation(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (error.message.includes("unique")) return true;
+  return error.cause instanceof Error && error.cause.message.includes("unique");
+}
+
 export async function createAlunoAction(
   input: CreateAlunoFormInput,
 ): Promise<
@@ -34,7 +43,7 @@ export async function createAlunoAction(
   try {
     created = await createAluno(parsed.data);
   } catch (error) {
-    if (error instanceof Error && error.message.includes("unique")) {
+    if (isCpfUniqueViolation(error)) {
       return { error: "Já existe um aluno cadastrado com esse CPF." };
     }
     return { error: "Erro ao cadastrar aluno." };
@@ -60,7 +69,7 @@ export async function updateAlunoAction(
   try {
     await updateAluno(id, parsed.data);
   } catch (error) {
-    if (error instanceof Error && error.message.includes("unique")) {
+    if (isCpfUniqueViolation(error)) {
       return { error: "Já existe um aluno cadastrado com esse CPF." };
     }
     return { error: "Erro ao atualizar aluno." };
