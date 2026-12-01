@@ -51,7 +51,7 @@ export default async function DashboardPage({
   const { periodo: periodoParam } = await searchParams;
   const periodo = parseDashboardPeriodo(periodoParam);
 
-  const { resumoCheckin, movimentoPorHora, movimentoPorDiaSemana, ocupacao, checkinsRecentes, pendencias } =
+  const { resumoCheckin, ocupacaoPorHorario, movimentoPorDiaSemana, ocupacao, checkinsRecentes, pendencias } =
     await getDashboardResumo(diasDoPeriodo(periodo));
 
   const diaDePico = movimentoPorDiaSemana.reduce(
@@ -70,11 +70,14 @@ export default async function DashboardPage({
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-foreground">
-              Movimento por horário (hoje)
+              Pessoas no local (últimas 24h)
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <MovimentoPorHoraChart data={movimentoPorHora} />
+            <MovimentoPorHoraChart
+              data={ocupacaoPorHorario}
+              lotacaoMaxima={ocupacao.lotacaoMaxima}
+            />
           </CardContent>
         </Card>
 
@@ -140,7 +143,7 @@ export default async function DashboardPage({
           <PendenciasPanel pendencias={pendencias} />
           <CheckinLivePanel
             initialCheckins={checkinsRecentes}
-            className="min-h-0 flex-1"
+            className="min-h-[260px] flex-1"
           />
         </div>
       </div>

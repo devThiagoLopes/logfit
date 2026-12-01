@@ -38,6 +38,7 @@ import {
 
 const emptyDefaultValues: DefaultValues<CreatePlanoFormInput> = {
   nome: "",
+  periodicidade: "",
 };
 
 function planoToDefaultValues(plano: Plano): DefaultValues<CreatePlanoFormInput> {
@@ -148,7 +149,7 @@ export function PlanoFormDialog({ plano, trigger }: PlanoFormDialogProps) {
               name="periodicidade"
               control={control}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <SelectTrigger id="periodicidade" className="w-full">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>

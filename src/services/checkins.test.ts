@@ -7,6 +7,7 @@ import { pagamento } from "@/lib/db/pagamento-schema";
 import { checkin } from "@/lib/db/checkin-schema";
 import {
   autorizarAcesso,
+  getOcupacaoPorHorario,
   getResumoCheckinHoje,
   registrarCheckin,
 } from "@/services/checkins";
@@ -250,5 +251,76 @@ describe("getResumoCheckinHoje (integração com o banco de teste)", () => {
     // O aluno criado aqui teve entrada e depois saída: não deve contar como
     // presente a mais em relação ao estado anterior ao teste.
     expect(depois.pessoasNaAcademia).toBe(antes.pessoasNaAcademia);
+  });
+});
+
+describe("getOcupacaoPorHorario (integração com o banco de teste)", () => {
+  const alunosCriados: string[] = [];
+  const checkinsCriados: string[] = [];
+  const dispositivosCriados: string[] = [];
+
+  afterAll(async () => {
+    if (checkinsCriados.length) {
+      await getDb().delete(checkin).where(inArray(checkin.id, checkinsCriados));
+    }
+    await Promise.all(dispositivosCriados.map((id) => deleteDispositivo(id)));
+    await Promise.all(alunosCriados.map((id) => deleteAluno(id)));
+  });
+
+  it("reflete entrada e saída reais no total do último ponto da série", async () => {
+    const aluno = await createAluno({
+      nome: "Aluno CI Teste Ocupacao",
+      email: undefined,
+      dataNascimento: undefined,
+      endereco: undefined,
+      numero: undefined,
+      bairro: undefined,
+      cidade: undefined,
+      uf: undefined,
+      cep: undefined,
+      rg: undefined,
+      observacoes: undefined,
+      telefone: "(11) 99999-9999",
+      cpf: cpfAleatorio(),
+      situacao: "ativo",
+      debito: 0,
+    });
+    alunosCriados.push(aluno.id);
+
+    const dispositivo = await createDispositivo({
+      nome: "Catraca CI Teste Ocupacao",
+      local: undefined,
+      tipo: "catraca",
+      lotacaoMaxima: 10,
+    });
+    dispositivosCriados.push(dispositivo.id);
+
+    const antes = await getOcupacaoPorHorario();
+    const totalAntes = antes[antes.length - 1].total;
+
+    // A série cobre as últimas 24h numa grade regular de 15 em 15 minutos.
+    expect(antes.length).toBeGreaterThan(90);
+
+    const entrada = await registrarCheckin(dispositivo.id, {
+      cpf: aluno.cpf,
+      liberado: true,
+      sentido: "entrada",
+    });
+    checkinsCriados.push(entrada.id);
+
+    const depoisEntrada = await getOcupacaoPorHorario();
+    expect(depoisEntrada[depoisEntrada.length - 1].total).toBe(
+      totalAntes + 1,
+    );
+
+    const saida = await registrarCheckin(dispositivo.id, {
+      cpf: aluno.cpf,
+      liberado: true,
+      sentido: "saida",
+    });
+    checkinsCriados.push(saida.id);
+
+    const depoisSaida = await getOcupacaoPorHorario();
+    expect(depoisSaida[depoisSaida.length - 1].total).toBe(totalAntes);
   });
 });

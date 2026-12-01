@@ -2,7 +2,7 @@ import { getAlunosDisponiveisParaMatricula } from "@/services/alunos";
 import {
   getCheckinsRecentes,
   getMovimentoPorDiaSemana,
-  getMovimentoPorHora,
+  getOcupacaoPorHorario,
   getResumoCheckinHoje,
 } from "@/services/checkins";
 import { getDispositivos } from "@/services/dispositivos";
@@ -92,10 +92,10 @@ export async function getPendencias(): Promise<Pendencia[]> {
 }
 
 export async function getDashboardResumo(diasMovimentoPorDiaSemana = 30) {
-  const [resumoCheckin, movimentoPorHora, movimentoPorDiaSemana, dispositivos, checkinsRecentes, pendencias] =
+  const [resumoCheckin, ocupacaoPorHorario, movimentoPorDiaSemana, dispositivos, checkinsRecentes, pendencias] =
     await Promise.all([
       getResumoCheckinHoje(),
-      getMovimentoPorHora(),
+      getOcupacaoPorHorario(),
       getMovimentoPorDiaSemana(diasMovimentoPorDiaSemana),
       getDispositivos(),
       getCheckinsRecentes(),
@@ -119,7 +119,7 @@ export async function getDashboardResumo(diasMovimentoPorDiaSemana = 30) {
 
   return {
     resumoCheckin,
-    movimentoPorHora,
+    ocupacaoPorHorario,
     movimentoPorDiaSemana,
     ocupacao,
     checkinsRecentes,

@@ -211,28 +211,85 @@ export async function getResumoCheckinHoje() {
   };
 }
 
-export async function getMovimentoPorHora() {
-  const { inicio, fim } = intervaloDeHoje();
+const OCUPACAO_INTERVALO_MS = 15 * 60 * 1000;
+
+// Série de ocupação (pessoas dentro do local) ao longo das últimas 24
+// horas, amostrada numa grade regular de 15 em 15 minutos (em vez de um
+// ponto por entrada/saída real). Mesma convenção de getResumoCheckinHoje:
+// só check-ins com sentido informado entram na conta, pois é o único
+// jeito de saber se alguém entrou ou saiu (campo opcional, nem toda
+// catraca reporta).
+//
+// Pontos exatos de entrada/saída, por mais correto que pareça, deixam a
+// curva "quebrada": eventos reais ficam agrupados de forma irregular (às
+// vezes vários num minuto, às vezes nenhum por horas), e isso faz a curva
+// do gráfico oscilar de forma inconsistente. Com espaçamento sempre
+// igual, a curva monotone ondula de forma estável em todo o gráfico. A
+// contrapartida é que uma mudança real só aparece no próximo ponto da
+// grade (até 15 min de atraso visual), não no instante exato — troca
+// aceita em favor do visual.
+//
+// type="natural" foi tentado de novo mesmo com a grade uniforme e ainda
+// quebrou — fica descartado, usar sempre "monotone" aqui.
+export async function getOcupacaoPorHorario() {
+  const agora = new Date();
+  const inicio = new Date(agora.getTime() - 24 * 60 * 60 * 1000);
 
   const linhas = await getDb()
-    .select({ ocorridoEm: checkin.ocorridoEm })
+    .select({
+      ocorridoEm: checkin.ocorridoEm,
+      sentido: checkin.sentido,
+      alunoId: checkin.alunoId,
+      identificadorValor: checkin.identificadorValor,
+    })
     .from(checkin)
     .where(
       and(
         eq(checkin.liberado, true),
         gte(checkin.ocorridoEm, inicio),
-        lte(checkin.ocorridoEm, fim),
+        lte(checkin.ocorridoEm, agora),
       ),
-    );
+    )
+    .orderBy(asc(checkin.ocorridoEm));
 
-  const contagemPorHora = new Array(24).fill(0) as number[];
-  for (const linha of linhas) {
-    contagemPorHora[new Date(linha.ocorridoEm).getHours()] += 1;
+  const eventos = linhas.filter((linha) => linha.sentido);
+
+  const grade: number[] = [];
+  for (
+    let timestamp = inicio.getTime();
+    timestamp < agora.getTime();
+    timestamp += OCUPACAO_INTERVALO_MS
+  ) {
+    grade.push(timestamp);
   }
+  grade.push(agora.getTime());
 
-  return contagemPorHora.map((total, hora) => ({
-    hora: `${String(hora).padStart(2, "0")}h`,
-    total,
+  const dentro = new Set<string>();
+  let total = 0;
+  let proximoEvento = 0;
+
+  const serie = grade.map((timestamp) => {
+    while (
+      proximoEvento < eventos.length &&
+      new Date(eventos[proximoEvento].ocorridoEm).getTime() <= timestamp
+    ) {
+      const evento = eventos[proximoEvento];
+      const pessoa = evento.alunoId ?? evento.identificadorValor;
+      if (evento.sentido === "entrada" && !dentro.has(pessoa)) {
+        dentro.add(pessoa);
+        total += 1;
+      } else if (evento.sentido === "saida" && dentro.has(pessoa)) {
+        dentro.delete(pessoa);
+        total -= 1;
+      }
+      proximoEvento += 1;
+    }
+    return { timestamp, total };
+  });
+
+  return serie.map((ponto) => ({
+    horario: new Date(ponto.timestamp).toISOString(),
+    total: ponto.total,
   }));
 }
 
