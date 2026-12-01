@@ -95,6 +95,27 @@ export async function getAlunosDisponiveisParaMatricula() {
     .orderBy(desc(aluno.createdAt));
 }
 
+// Diferente de getAlunosDisponiveisParaMatricula: aqui o aluno não pode ter
+// nenhuma matrícula, nem cancelada. Usado na pendência do dashboard, que só
+// deve listar quem nunca matriculou — quem cancelou já teve a chance e não
+// é mais uma pendência administrativa.
+export async function getAlunosSemNenhumaMatricula() {
+  const db = getDb();
+
+  return db
+    .select()
+    .from(aluno)
+    .where(
+      notExists(
+        db
+          .select({ id: matricula.id })
+          .from(matricula)
+          .where(eq(matricula.alunoId, aluno.id)),
+      ),
+    )
+    .orderBy(desc(aluno.createdAt));
+}
+
 export async function createAluno(input: CreateAlunoInput) {
   const data = createAlunoSchema.parse(input);
 

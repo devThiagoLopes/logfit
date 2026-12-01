@@ -1,4 +1,4 @@
-import { getAlunosDisponiveisParaMatricula } from "@/services/alunos";
+import { getAlunosSemNenhumaMatricula } from "@/services/alunos";
 import {
   getCheckinsRecentes,
   getMovimentoPorDiaSemana,
@@ -32,12 +32,12 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
 });
 
 export async function getPendencias(): Promise<Pendencia[]> {
-  const [pagamentosAtrasados, aguardandoAssinatura, primeiraParcelaPendente, alunosDisponiveis] =
+  const [pagamentosAtrasados, aguardandoAssinatura, primeiraParcelaPendente, alunosSemMatricula] =
     await Promise.all([
       getPagamentosAtrasados(),
       getMatriculasAguardandoAssinatura(),
       getMatriculasPendentesPrimeiraParcela(),
-      getAlunosDisponiveisParaMatricula(),
+      getAlunosSemNenhumaMatricula(),
     ]);
 
   const agora = Date.now();
@@ -75,7 +75,7 @@ export async function getPendencias(): Promise<Pendencia[]> {
         href: `/matriculas/${item.id}`,
       }),
     ),
-    ...alunosDisponiveis
+    ...alunosSemMatricula
       .filter((item) => item.situacao === "ativo")
       .map(
         (item): Pendencia => ({
